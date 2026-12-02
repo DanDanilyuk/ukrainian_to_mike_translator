@@ -1,141 +1,75 @@
-const replacements = {
-  'А': 'A', 'а': 'a', 'Б': 'B', 'б': 'b', 'В': 'V', 'в': 'v', 'Г': 'Q', 'г': 'q', 'Ґ': 'G', 'ґ': 'g',
-  'Д': 'D', 'д': 'd', 'Е': 'E', 'е': 'e', 'Є': 'Je', 'є': 'je', 'Ж': 'X', 'ж': 'x', 'З': 'Z', 'з': 'z',
-  'И': 'Y', 'и': 'y', 'І': 'I', 'і': 'i', 'Ї': 'Ji', 'ї': 'ji', 'Й': 'J', 'й': 'j', 'К': 'K', 'к': 'k',
-  'Л': 'L', 'л': 'l', 'М': 'M', 'м': 'm', 'Н': 'N', 'н': 'n', 'О': 'O', 'о': 'o', 'П': 'P', 'п': 'p',
-  'Р': 'R', 'р': 'r', 'С': 'S', 'с': 's', 'Т': 'T', 'т': 't', 'У': 'U', 'у': 'u', 'Ф': 'F', 'ф': 'f',
-  'Х': 'H', 'х': 'h', 'Ц': 'Ts', 'ц': 'ts', 'Ч': 'Tc', 'ч': 'tc', 'Ш': 'C', 'ш': 'c', 'Щ': 'Ctc', 'щ': 'ctc',
-  'Ю': 'Ju', 'ю': 'ju', 'Я': 'Ja', 'я': 'ja', 'Ь': 'J', 'ь': 'j'
+// Lowercase letters in alphabet order. transliterate() derives the uppercase forms.
+const rules = {
+  а: 'a', б: 'b', в: 'v', г: 'q', ґ: 'g', д: 'd', е: 'e', є: 'je', ж: 'x', з: 'z', и: 'y',
+  і: 'i', ї: 'ji', й: 'j', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's',
+  т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'tc', ш: 'c', щ: 'ctc', ь: 'j', ю: 'ju', я: 'ja'
 };
 
-const inputBox = document.getElementById('input');
-const outputBox = document.getElementById('output');
+const input = document.getElementById('input');
+const output = document.getElementById('output');
+const charCount = document.getElementById('charCount');
 const copyBtn = document.getElementById('copyBtn');
-const copyFeedback = document.getElementById('copyFeedback');
+const clearBtn = document.getElementById('clearBtn');
 const rulesBtn = document.getElementById('rulesBtn');
 const rulesModal = document.getElementById('rulesModal');
-const closeRules = document.getElementById('closeRules');
-const rulesGrid = document.getElementById('rulesGrid');
-const clearBtn = document.getElementById('clearBtn');
-const charCount = document.getElementById('charCount');
 
-function populateRules() {
-  const arr = Object.entries(replacements).sort((a, b) => a[0].localeCompare(b[0], 'uk'));
-  rulesGrid.innerHTML = arr.map(([from, to]) => `
-    <div class="rule-item">
-      <span class="from">${from}</span>
-      <span class="arrow">→</span>
-      <span class="to">${to}</span>
-    </div>
-  `).join('');
-}
-populateRules();
+const isUpper = (ch) => ch !== undefined && ch !== ch.toLowerCase();
+const isLower = (ch) => ch !== undefined && ch !== ch.toUpperCase();
 
 function transliterate(text) {
-  return [...text].map(ch => replacements[ch] ?? ch).join('');
+  // NFC joins a letter and its combining mark (и + breve) into one letter (й).
+  const chars = [...text.normalize('NFC')];
+  return chars.map((ch, i) => {
+    const latin = rules[ch.toLowerCase()];
+    if (!latin) return ch;
+    if (!isUpper(ch)) return latin;
+    // "ЩО" gives "CTCO", "Що" gives "Ctco".
+    const next = chars[i + 1];
+    const allCaps = isUpper(next) || (isUpper(chars[i - 1]) && !isLower(next));
+    return allCaps ? latin.toUpperCase() : latin[0].toUpperCase() + latin.slice(1);
+  }).join('');
 }
 
-function pluralize(n) {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return '';
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'и';
-  return 'ів';
+const segmenter = new Intl.Segmenter();
+const plural = new Intl.PluralRules('uk');
+const countWords = { one: 'символ', few: 'символи', many: 'символів' };
+
+function update() {
+  output.value = transliterate(input.value);
+  copyBtn.disabled = !output.value;
+  const count = [...segmenter.segment(input.value)].length;
+  charCount.textContent = `${count} ${countWords[plural.select(count)]}`;
 }
 
-function updateOutput() {
-  const translit = transliterate(inputBox.value);
-  outputBox.value = translit;
-  copyBtn.disabled = !translit;
-  const len = inputBox.value.length;
-  charCount.textContent = len + ' символ' + pluralize(len);
-  charCount.classList.toggle('has-text', len > 0);
-}
-
-inputBox.addEventListener('input', updateOutput);
+input.addEventListener('input', update);
+update();
 
 clearBtn.addEventListener('click', () => {
-  inputBox.value = '';
-  updateOutput();
-  inputBox.focus();
+  input.value = '';
+  update();
+  input.focus();
 });
 
+let copyTimer;
 copyBtn.addEventListener('click', async () => {
-  let copied = false;
   try {
-    await navigator.clipboard.writeText(outputBox.value);
-    copied = true;
+    await navigator.clipboard.writeText(output.value);
   } catch {
-    try {
-      outputBox.select();
-      copied = document.execCommand('copy');
-      window.getSelection()?.removeAllRanges();
-    } catch {
-      copied = false;
-    }
+    // The Clipboard API is not available on plain http pages.
+    output.select();
+    if (!document.execCommand('copy')) return;
   }
-  if (copied) {
-    copyFeedback.classList.add('show');
-    setTimeout(() => copyFeedback.classList.remove('show'), 1600);
-  }
+  copyBtn.textContent = '✓ Скопійовано';
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => { copyBtn.textContent = 'Копіювати'; }, 1600);
 });
 
-let lastFocused = null;
+document.getElementById('rulesGrid').innerHTML = Object.entries(rules)
+  .map(([letter, latin]) => `<div class="rule"><b>${letter.toUpperCase()} ${letter}</b>${latin}</div>`)
+  .join('');
 
-function getFocusables() {
-  return rulesModal.querySelectorAll(
-    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-  );
-}
-
-function openModal() {
-  lastFocused = document.activeElement;
-  rulesModal.classList.add('show');
-  rulesBtn.setAttribute('aria-expanded', 'true');
-  document.body.style.overflow = 'hidden';
-  closeRules.focus();
-}
-
-function closeModal() {
-  rulesModal.classList.remove('show');
-  rulesBtn.setAttribute('aria-expanded', 'false');
-  document.body.style.overflow = '';
-  if (lastFocused && typeof lastFocused.focus === 'function') {
-    lastFocused.focus();
-  }
-}
-
-rulesBtn.addEventListener('click', openModal);
-closeRules.addEventListener('click', closeModal);
+rulesBtn.addEventListener('click', () => rulesModal.showModal());
+// A click on the backdrop targets the dialog element itself.
 rulesModal.addEventListener('click', (e) => {
-  if (e.target === rulesModal) closeModal();
-});
-
-document.addEventListener('keydown', (e) => {
-  if (!rulesModal.classList.contains('show')) return;
-  if (e.key === 'Escape') {
-    closeModal();
-    return;
-  }
-  if (e.key !== 'Tab') return;
-  const focusables = getFocusables();
-  if (focusables.length === 0) {
-    e.preventDefault();
-    return;
-  }
-  const first = focusables[0];
-  const last = focusables[focusables.length - 1];
-  const active = document.activeElement;
-  if (!rulesModal.contains(active)) {
-    e.preventDefault();
-    first.focus();
-    return;
-  }
-  if (e.shiftKey && active === first) {
-    e.preventDefault();
-    last.focus();
-  } else if (!e.shiftKey && active === last) {
-    e.preventDefault();
-    first.focus();
-  }
+  if (e.target === rulesModal) rulesModal.close();
 });

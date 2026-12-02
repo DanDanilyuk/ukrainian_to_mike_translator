@@ -3,51 +3,49 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>Український Транслітератор</title>
+  <title>Український транслітератор</title>
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🇺🇦</text></svg>">
   <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>🇺🇦 Український Транслітератор</h1>
-      <button class="rules-icon" id="rulesBtn" type="button" aria-haspopup="dialog" aria-expanded="false"
-        aria-controls="rulesModal">?</button>
-    </div>
+  <main class="container">
+    <header>
+      <h1>🇺🇦 Український транслітератор</h1>
+      <button class="icon-btn" id="rulesBtn" type="button" aria-haspopup="dialog"
+        aria-label="Правила транслітерації">?</button>
+    </header>
 
-    <div class="input-section">
-      <label for="input">Український Текст</label>
-      <textarea id="input" autofocus placeholder="Вставте український текст тут..." autocomplete="off" autocorrect="off"
-        spellcheck="false"></textarea>
-      <div class="char-count" id="charCount">0 символів</div>
-    </div>
+    <label for="input">Український текст</label>
+    <textarea id="input" autofocus placeholder="Вставте український текст тут..." autocomplete="off" autocorrect="off"
+      spellcheck="false"></textarea>
+    <div class="char-count" id="charCount">0 символів</div>
 
-    <div class="output-section">
-      <label for="output">Транслітерований Текст</label>
-      <textarea id="output" readonly placeholder="Транслітерований текст з'явиться тут..."></textarea>
-    </div>
+    <label for="output">Транслітерований текст</label>
+    <textarea id="output" readonly placeholder="Транслітерований текст з'явиться тут..."></textarea>
 
-    <div class="button-group">
-      <button id="copyBtn" type="button" disabled>Копіювати</button>
+    <div class="actions">
+      <button id="copyBtn" type="button" aria-live="polite" disabled>Копіювати</button>
       <button id="clearBtn" type="button" aria-label="Очистити текст">Очистити</button>
     </div>
+  </main>
 
-    <div class="copy-feedback" id="copyFeedback" role="status" aria-live="polite">✓ Скопійовано!</div>
-  </div>
-
-  <div class="rules-modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <dialog id="rulesModal" aria-labelledby="rulesTitle">
     <div class="rules-content">
-      <div class="rules-header">
-        <h2 class="rules-title" id="rulesTitle">Правила Транслітерації</h2>
-        <button class="rules-close" id="closeRules" type="button" aria-label="Закрити">×</button>
-      </div>
+      <header>
+        <h2 id="rulesTitle">Правила транслітерації</h2>
+        <form method="dialog">
+          <button class="icon-btn" aria-label="Закрити" autofocus>×</button>
+        </form>
+      </header>
       <p>Кожна українська літера перетворюється на відповідний латинський символ або комбінацію:</p>
       <div class="rules-grid" id="rulesGrid"></div>
     </div>
-  </div>
+  </dialog>
 
   <script src="script.js"></script>
 </body>
